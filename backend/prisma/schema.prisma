@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(uuid())
+  username        String    @unique
+  email           String    @unique
+  passwordHash    String
+  avatar          String?
+  role            String    @default("USER")
+  createdAt       DateTime  @default(now())
+
+  products        Product[]  @relation("SellerProducts")
+  ordersAsBuyer   Order[]    @relation("BuyerOrders")
+  ordersAsSeller  Order[]    @relation("SellerOrders")
+  reviewsGiven    Review[]   @relation("ReviewerReviews")
+  reviewsReceived Review[]   @relation("TargetReviews")
+}
+
+model Product {
+  id            String    @id @default(uuid())
+  title         String
+  description   String
+  price         Float
+  originalPrice Float?
+  category      String
+  condition     String    @default("GOOD")
+  images        String    @default("[]")
+  status        String    @default("ACTIVE")
+  sellerId      String
+  seller        User      @relation("SellerProducts", fields: [sellerId], references: [id])
+  orders        Order[]
+  reviews       Review[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Order {
+  id        String    @id @default(uuid())
+  buyerId   String
+  sellerId  String
+  productId String
+  status    String    @default("PENDING")
+  amount    Float
+  buyer     User      @relation("BuyerOrders", fields: [buyerId], references: [id])
+  seller    User      @relation("SellerOrders", fields: [sellerId], references: [id])
+  product   Product   @relation(fields: [productId], references: [id])
+  review    Review?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([buyerId, productId])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  orderId    String   @unique
+  reviewerId String
+  targetId   String
+  productId  String
+  rating     Int
+  content    String
+  order      Order    @relation(fields: [orderId], references: [id])
+  reviewer   User     @relation("ReviewerReviews", fields: [reviewerId], references: [id])
+  target     User     @relation("TargetReviews", fields: [targetId], references: [id])
+  product    Product  @relation(fields: [productId], references: [id])
+  createdAt  DateTime @default(now())
+}
